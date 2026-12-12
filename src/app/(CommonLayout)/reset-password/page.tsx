@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, Loader2, CheckCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api-client";
 import { API_ROUTES } from "@/lib/constants";
@@ -112,9 +112,8 @@ export default function ResetPasswordPage() {
                   </Label>
                   <div className="relative mt-1.5">
                     <Lock className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
-                    <Input
+                    <PasswordInput
                       id="password"
-                      type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -129,9 +128,8 @@ export default function ResetPasswordPage() {
                   </Label>
                   <div className="relative mt-1.5">
                     <Lock className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
-                    <Input
+                    <PasswordInput
                       id="confirm"
-                      type="password"
                       required
                       value={confirm}
                       onChange={(e) => setConfirm(e.target.value)}

@@ -42,3 +42,11 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# Playwright
+/e2e/.fixture.json
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+.next-e2e/

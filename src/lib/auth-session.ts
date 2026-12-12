@@ -1,6 +1,7 @@
 "use client";
 
 import axios from "axios";
+import { clearAllPrescriptionCreateRecovery } from "@/lib/prescription-idempotency";
 
 
 
@@ -110,6 +111,7 @@ export const endSession = async (): Promise<void> => {
   endingSession = true;
 
   clearSessionHint();
+  clearAllPrescriptionCreateRecovery();
 
   if (typeof document !== "undefined") {
     

@@ -8,6 +8,7 @@ import {
   hasSessionHint,
   markSessionPresent,
 } from '@/lib/auth-session';
+import { clearAllPrescriptionCreateRecovery } from '@/lib/prescription-idempotency';
 
 interface User {
   id: string;
@@ -160,6 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     clearSessionHint();
+    clearAllPrescriptionCreateRecovery();
     document.cookie = 'accessToken=; path=/; max-age=0';
     setUser(null);
     try {

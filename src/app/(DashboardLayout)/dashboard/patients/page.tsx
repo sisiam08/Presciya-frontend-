@@ -29,50 +29,67 @@ import { Input } from "@/components/ui/input";
 import PatientFormDialog from "@/components/patient/PatientFormDialog";
 import { useActiveChamber } from "@/hooks/useActiveChamber";
 
+const PAGE_SIZE = 20;
+
 export default function PatientsPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const { success, error: showError } = useNotification();
   const confirm = useConfirm();
+  const activeChamberId = useActiveChamber();
 
-  
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuery(searchTerm.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const listUrl = React.useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("page", String(page));
+    params.set("limit", String(PAGE_SIZE));
+    if (query) params.set("q", query);
+    if (activeChamberId) params.set("chamberId", activeChamberId);
+    return `${API_ROUTES.PATIENTS.SEARCH}?${params.toString()}`;
+  }, [page, query, activeChamberId]);
+
   const {
     data: patientsResponse,
     loading,
     refetch,
-  } = useQuery<any>(API_ROUTES.PATIENTS.LIST);
-
-  
-  
-  const activeChamberId = useActiveChamber();
-  useEffect(() => {
-    void refetch();
-    
-  }, [activeChamberId]);
+  } = useQuery<any>(listUrl);
 
   const patients: Patient[] = Array.isArray(patientsResponse)
     ? patientsResponse
     : patientsResponse?.data ?? [];
-  const totalPatients = patientsResponse?.meta?.total ?? patients.length;
-  const totalPages = patientsResponse?.meta?.totalPages ?? 1;
+  const meta = patientsResponse?.meta;
+  const totalPatients = meta?.total ?? patients.length;
+  const totalPages = Math.max(1, meta?.totalPages ?? 1);
+  const currentPage = meta?.page ?? page;
+  const pageSize = meta?.limit ?? PAGE_SIZE;
+  const showingFrom =
+    totalPatients === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+  const showingTo =
+    totalPatients === 0
+      ? 0
+      : Math.min(showingFrom + patients.length - 1, totalPatients);
 
   
   const { mutate: deletePatient } = useMutation("delete", {
     onSuccess: () => {
       success("Patient deleted successfully");
-      refetch();
+      if (patients.length === 1 && currentPage > 1) {
+        setPage((p) => Math.max(1, p - 1));
+      } else {
+        refetch();
+      }
     },
     onError: () => showError("Failed to delete patient"),
-  });
-
-  
-  const filteredPatients = (patients || []).filter((patient) => {
-    const matchSearch =
-      patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      patient.phone?.includes(searchTerm) ||
-      patient.email?.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchSearch;
   });
 
   const handleEdit = (patient: Patient) => {
@@ -97,7 +114,7 @@ export default function PatientsPage() {
     setEditingPatient(null);
   };
 
-  const totalCount = (patients || []).length;
+  const pageCount = (patients || []).length;
   const maleCount = (patients || []).filter((p) => p.gender === "MALE").length;
   const femaleCount = (patients || []).filter((p) => p.gender === "FEMALE").length;
   const recentCount = (patients || []).filter(
@@ -107,7 +124,7 @@ export default function PatientsPage() {
   const kpis = [
     {
       title: "Total Patients",
-      value: String(totalCount),
+      value: String(totalPatients),
       change: "Active Directory",
       changeColor: "text-primary font-bold",
       icon: Users,
@@ -117,7 +134,7 @@ export default function PatientsPage() {
     {
       title: "Male Patients",
       value: String(maleCount),
-      change: `${totalCount > 0 ? Math.round((maleCount / totalCount) * 100) : 0}%`,
+      change: "This page",
       changeColor: "text-teal-600 font-bold",
       icon: UserCheck,
       bgColor: "bg-teal-50 dark:bg-teal-950/30",
@@ -126,7 +143,7 @@ export default function PatientsPage() {
     {
       title: "Female Patients",
       value: String(femaleCount),
-      change: `${totalCount > 0 ? Math.round((femaleCount / totalCount) * 100) : 0}%`,
+      change: "This page",
       changeColor: "text-purple-600 font-bold",
       icon: Activity,
       bgColor: "bg-purple-50 dark:bg-purple-950/30",
@@ -135,7 +152,7 @@ export default function PatientsPage() {
     {
       title: "New This Week",
       value: String(recentCount),
-      change: "Recent",
+      change: pageCount > 0 ? "This page" : "No records",
       changeColor: "text-amber-600 font-bold",
       icon: Clock,
       bgColor: "bg-amber-50 dark:bg-amber-950/30",
@@ -206,7 +223,7 @@ export default function PatientsPage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant h-4 w-4" />
           <Input
             type="text"
-            placeholder="Search patients by name, ID, or phone number…"
+            placeholder="Search patients by name or phone…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 h-10 text-xs"
@@ -248,7 +265,7 @@ export default function PatientsPage() {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
                   </td>
                 </tr>
-              ) : filteredPatients.length === 0 ? (
+              ) : patients.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
@@ -260,7 +277,7 @@ export default function PatientsPage() {
                   </td>
                 </tr>
               ) : (
-                filteredPatients.map((patient) => (
+                patients.map((patient) => (
                   <tr
                     key={patient.id}
                     className="hover:bg-surface-container/40 transition-colors group"
@@ -337,31 +354,31 @@ export default function PatientsPage() {
         {}
         <div className="bg-surface-container/30 px-6 py-3.5 flex items-center justify-between border-t border-outline-variant">
           <p className="text-xs font-semibold text-on-surface-variant">
-            Showing {filteredPatients.length === 0 ? 0 : 1} to{" "}
-            {filteredPatients.length} of {totalPatients} patients
+            Showing {showingFrom} to {showingTo} of {totalPatients} patients
           </p>
-          {totalPages > 1 && (
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 w-8 p-0 border border-gray-200 dark:border-slate-800"
-                disabled
-              >
-                <ChevronLeft size={14} />
-              </Button>
-              <button className="w-8 h-8 bg-primary text-on-primary rounded-lg font-bold text-xs">
-                1
-              </button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 w-8 p-0 border border-gray-200 dark:border-slate-800"
-              >
-                <ChevronRight size={14} />
-              </Button>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-on-surface-variant">
+              Page {currentPage} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-8 p-0 border border-gray-200 dark:border-slate-800"
+              disabled={currentPage <= 1 || loading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              <ChevronLeft size={14} />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 w-8 p-0 border border-gray-200 dark:border-slate-800"
+              disabled={currentPage >= totalPages || loading}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              <ChevronRight size={14} />
+            </Button>
+          </div>
         </div>
       </div>
 

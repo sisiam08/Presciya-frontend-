@@ -724,6 +724,21 @@ function AppointmentsContent() {
             <div className="space-y-2.5 text-sm">
               <DetailRow label="Patient" value={details.patient?.name || "—"} />
               <DetailRow
+                label="Measurements"
+                value={
+                  [
+                    details.patient?.height != null
+                      ? `Height: ${details.patient.height} cm`
+                      : "",
+                    details.patient?.weight != null
+                      ? `Weight: ${details.patient.weight} kg`
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" | ") || "Not recorded"
+                }
+              />
+              <DetailRow
                 label="Serial"
                 value={`#${details.serialNumber ?? details.serialNo}`}
               />

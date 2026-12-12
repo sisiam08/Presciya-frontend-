@@ -102,7 +102,7 @@ export default function DashboardPage() {
         localStorage.getItem("workspaceScope") === "all" &&
         !localStorage.getItem("activeChamberId");
       const analyticsUrl = scopeAll
-        ? `${API_ROUTES.ANALYTICS.DASHBOARD}?scope=all`
+        ? `${API_ROUTES.ANALYTICS.DASHBOARD}?workspaceScope=all`
         : API_ROUTES.ANALYTICS.DASHBOARD;
 
       const [analyticsRes, apptsRes] = await Promise.allSettled([

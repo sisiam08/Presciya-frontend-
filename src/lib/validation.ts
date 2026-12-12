@@ -19,6 +19,8 @@ export const patientSchema = z.object({
   phone: z.string().optional(),
   email: z.string().email().optional().or(z.literal("")),
   bloodGroup: z.string().optional(),
+  weight: z.number().min(0).max(1000).optional(),
+  height: z.number().min(0).max(300).optional(),
 });
 
 export const patientSearchSchema = z.object({
@@ -35,6 +37,11 @@ export const prescriptionMedicineSchema = z.object({
   type: z.string().optional(),
   dosagePattern: z.string().optional(),
   frequency: z.string().optional(),
+  frequencyMorning: z.number().int().min(0).optional(),
+  frequencyEvening: z.number().int().min(0).optional(),
+  frequencyNight: z.number().int().min(0).optional(),
+  frequencyMidnight: z.number().int().min(0).optional(),
+  scheduleVersion: z.number().int().min(1).max(2).optional(),
   duration: z.string().optional(),
   mealTiming: z.string().optional(),
   instruction: z.string().optional(),

@@ -9,14 +9,14 @@ import {
   Save,
   Key,
   CheckCircle,
-  Eye,
-  EyeOff,
+
   FileText,
   Check,
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Textarea } from "@/components/ui/textarea";
 import { apiClient } from "@/lib/api-client";
 import {
@@ -643,7 +643,6 @@ function BrandingTab() {
 function SecurityTab() {
   const { success, error: showError } = useNotification();
   const [saving, setSaving] = useState(false);
-  const [showPasswords, setShowPasswords] = useState(false);
   const [form, setForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -691,20 +690,12 @@ function SecurityTab() {
             <div key={key}>
               <label className="block text-xs font-semibold text-on-surface-variant mb-1.5">{label}</label>
               <div className="relative">
-                <Input
-                  type={showPasswords ? "text" : "password"}
+                <PasswordInput
                   value={(form as any)[key]}
                   onChange={(e) => handleChange(key, e.target.value)}
                   placeholder="••••••••"
                   className={errors[key] ? "border-red-400 focus-visible:ring-red-200" : ""}
                 />
-                <button
-                  type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
-                  onClick={() => setShowPasswords(!showPasswords)}
-                >
-                  {showPasswords ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
               </div>
               {errors[key] && <p className="text-xs text-red-500 mt-1">{errors[key]}</p>}
             </div>

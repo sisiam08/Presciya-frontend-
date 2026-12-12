@@ -33,6 +33,7 @@ export default function PatientCombobox({
   const [searching, setSearching] = useState(false);
   const [open, setOpen] = useState(false);
   const [selectedName, setSelectedName] = useState("");
+  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -125,9 +126,27 @@ export default function PatientCombobox({
       </div>
 
       {value && (
-        <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-emerald-600">
+        <div className="mt-1">
+          <p className="flex items-center gap-1 text-xs font-semibold text-emerald-600">
             <Check className="h-3 w-3" /> Selected: {selectedLabel || selectedName}
-        </p>
+          </p>
+          {selectedPatient &&
+            (selectedPatient.height != null ||
+              selectedPatient.weight != null) && (
+              <p className="mt-0.5 text-[11px] text-on-surface-variant">
+                {[
+                  selectedPatient.height != null
+                    ? `Height: ${selectedPatient.height} cm`
+                    : "",
+                  selectedPatient.weight != null
+                    ? `Weight: ${selectedPatient.weight} kg`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" | ")}
+              </p>
+            )}
+        </div>
       )}
 
       {open && (

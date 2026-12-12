@@ -29,6 +29,8 @@ interface PatientRow {
   id: string;
   name: string;
   phone?: string | null;
+  height?: number | null;
+  weight?: number | null;
 }
 
 const eligibleStatuses = ["PAID", "FREE"];
@@ -36,7 +38,6 @@ const eligibleStatuses = ["PAID", "FREE"];
 
 export default function AppointmentVisitPicker({
   workspaceId,
-  patientId,
   appointmentId,
   required = true,
   onSelect,
@@ -178,10 +179,25 @@ export default function AppointmentVisitPicker({
             {selectedAppt.patient?.name} · Serial #
             {selectedAppt.serialNumber ?? selectedAppt.serialNo}
           </p>
+          {(selectedAppt.patient?.height != null ||
+            selectedAppt.patient?.weight != null) && (
+            <p className="mt-0.5 text-on-surface-variant">
+              {[
+                selectedAppt.patient?.height != null
+                  ? `Height: ${selectedAppt.patient.height} cm`
+                  : "",
+                selectedAppt.patient?.weight != null
+                  ? `Weight: ${selectedAppt.patient.weight} kg`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" | ")}
+            </p>
+          )}
           <p className="mt-0.5 text-on-surface-variant">
             {eligibleStatuses.includes(selectedAppt.paymentStatus || "")
-              ? "Paid — prescription allowed"
-              : "Payment pending — prescription is blocked until paid"}
+              ? "Paid - prescription allowed"
+              : "Payment pending - prescription is blocked until paid"}
           </p>
         </div>
       )}

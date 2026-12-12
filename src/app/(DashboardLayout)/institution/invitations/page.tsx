@@ -66,9 +66,18 @@ export default function InstitutionInvitationsPage() {
     }
   };
 
-  const acceptInvite = async (id: string) => {
+  const acceptInvite = async (token: string) => {
     try {
-      await apiClient.post(API_ROUTES.WORKSPACES.ACCEPT_INVITATION, { invitationId: id });
+      const res = await apiClient.post<any>(
+        API_ROUTES.WORKSPACES.ACCEPT_INVITATION,
+        { token },
+      );
+      const membership = res.data?.data || res.data;
+      const joinedWorkspaceId =
+        membership?.workspace?.id || membership?.workspaceId || null;
+      if (joinedWorkspaceId) {
+        localStorage.setItem("activeWorkspaceId", joinedWorkspaceId);
+      }
       load();
       toast({ title: "Invitation Accepted", description: "You joined the workspace successfully.", variant: "success" });
     } catch (e: any) {
@@ -76,9 +85,9 @@ export default function InstitutionInvitationsPage() {
     }
   };
 
-  const rejectInvite = async (id: string) => {
+  const rejectInvite = async (token: string) => {
     try {
-      await apiClient.post(API_ROUTES.WORKSPACES.REJECT_INVITATION, { invitationId: id });
+      await apiClient.post(API_ROUTES.WORKSPACES.REJECT_INVITATION, { token });
       load();
       toast({ title: "Invitation Declined", description: "Invitation rejected.", variant: "default" });
     } catch (e: any) {
@@ -191,8 +200,23 @@ export default function InstitutionInvitationsPage() {
                   <p className="text-xs text-on-surface-variant">Role: {inv.role} · {formatDateTime(inv.createdAt)}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => acceptInvite(inv.id)}>Accept</Button>
-                  <Button variant="outline" size="sm" onClick={() => rejectInvite(inv.id)}>Reject</Button>
+                  <Button
+                    size="sm"
+                    disabled={!inv.token}
+                    title={!inv.token ? "Invitation token unavailable" : undefined}
+                    onClick={() => inv.token && acceptInvite(inv.token)}
+                  >
+                    Accept
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!inv.token}
+                    title={!inv.token ? "Invitation token unavailable" : undefined}
+                    onClick={() => inv.token && rejectInvite(inv.token)}
+                  >
+                    Reject
+                  </Button>
                 </div>
               </div>
             ))}

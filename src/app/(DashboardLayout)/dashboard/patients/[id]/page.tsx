@@ -16,6 +16,8 @@ import {
   User,
   MapPin,
   Activity,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client";
@@ -161,6 +163,16 @@ export default function PatientDetailPage() {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [timeline, setTimeline] = useState<TimelineEventRaw[]>([]);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
+  const [rxPage, setRxPage] = useState(1);
+  const [rxLoadedKey, setRxLoadedKey] = useState<string | null>(null);
+  const [rxLoading, setRxLoading] = useState(false);
+  const [rxError, setRxError] = useState<string | null>(null);
+  const [rxMeta, setRxMeta] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
+  });
   
   const [viewingPrescription, setViewingPrescription] = useState<Prescription | null>(
     null,
@@ -173,43 +185,86 @@ export default function PatientDetailPage() {
 
   useEffect(() => {
     if (!params?.id) return;
+    let active = true;
     const load = async () => {
       setLoading(true);
       setError(null);
       try {
-        const [patientRes, timelineRes, rxRes] = await Promise.all([
+        const [patientRes, timelineRes] = await Promise.all([
           apiClient.get<any>(API_ROUTES.PATIENTS.GET(params.id)),
           apiClient.get<any>(API_ROUTES.PATIENTS.TIMELINE(params.id)),
-          
-          
-          apiClient.get<any>(`${API_ROUTES.PRESCRIPTIONS.LIST}?limit=100`),
         ]);
+
+        if (!active) return;
 
         const p = patientRes.data?.data || patientRes.data;
         setPatient(p);
 
         const events = timelineRes.data?.data || timelineRes.data || [];
         setTimeline(Array.isArray(events) ? events : []);
-
-        const rxPayload = rxRes.data?.data ?? rxRes.data;
-        const rxList = Array.isArray(rxPayload)
-          ? rxPayload
-          : rxPayload?.prescriptions ?? [];
-        
-        
-        setPrescriptions(
-          normalizePrescriptions(
-            rxList.filter((rx: any) => rx.patientId === params.id),
-          ),
-        );
       } catch (e: any) {
-        setError(e?.response?.data?.message || "Failed to load patient.");
+        if (active) {
+          setError(e?.response?.data?.message || "Failed to load patient.");
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     load();
+    return () => {
+      active = false;
+    };
   }, [params?.id]);
+
+  useEffect(() => {
+    if (!params?.id || activeTab !== "prescriptions") return;
+    const key = `${params.id}:${rxPage}`;
+    if (rxLoadedKey === key) return;
+
+    let active = true;
+    const loadPrescriptions = async () => {
+      setRxLoading(true);
+      setRxError(null);
+      try {
+        const res = await apiClient.get<{
+          data?: unknown[];
+          meta?: {
+            page: number;
+            limit: number;
+            total: number;
+            totalPages: number;
+          };
+        }>(
+          `${API_ROUTES.PATIENTS.PRESCRIPTIONS(params.id)}?page=${rxPage}&limit=10`,
+        );
+        if (!active) return;
+        const rxList = Array.isArray(res.data?.data) ? res.data.data : [];
+        setPrescriptions(normalizePrescriptions(rxList));
+        setRxMeta(
+          res.data?.meta ?? {
+            page: rxPage,
+            limit: 10,
+            total: rxList.length,
+            totalPages: rxList.length > 0 ? 1 : 0,
+          },
+        );
+        setRxLoadedKey(key);
+      } catch (e: any) {
+        if (active) {
+          setRxError(
+            e?.response?.data?.message ||
+              "Failed to load patient prescriptions.",
+          );
+        }
+      } finally {
+        if (active) setRxLoading(false);
+      }
+    };
+    loadPrescriptions();
+    return () => {
+      active = false;
+    };
+  }, [activeTab, params?.id, rxPage, rxLoadedKey]);
 
   if (error) {
     return (
@@ -319,9 +374,9 @@ export default function PatientDetailPage() {
                   }`}
                 >
                   {tab}
-                  {tab === "prescriptions" && prescriptions.length > 0 && (
+                  {tab === "prescriptions" && rxMeta.total > 0 && (
                     <span className="ml-1.5 text-xs bg-primary/10 text-primary rounded-full px-1.5 py-0.5">
-                      {prescriptions.length}
+                      {rxMeta.total}
                     </span>
                   )}
                   {tab === "timeline" && timeline.length > 0 && (
@@ -350,35 +405,74 @@ export default function PatientDetailPage() {
 
           {activeTab === "prescriptions" && (
             <div className="space-y-3">
-              {prescriptions.length === 0 ? (
+              {rxLoading ? (
+                <div className="flex items-center justify-center py-16 text-on-surface-variant">
+                  <Clock className="h-5 w-5 animate-spin mr-2" />
+                  Loading prescriptions…
+                </div>
+              ) : rxError ? (
+                <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300">
+                  {rxError}
+                </div>
+              ) : prescriptions.length === 0 ? (
                 <div className="text-center py-16 rounded-2xl border border-dashed border-outline-variant">
                   <FileText className="h-10 w-10 text-on-surface-variant/40 mx-auto mb-3" />
                   <p className="text-on-surface-variant">No prescriptions yet.</p>
                 </div>
               ) : (
-                prescriptions.map((rx) => (
-                  <button
-                    key={rx.id}
-                    type="button"
-                    onClick={() => setViewingPrescription(rx)}
-                    className="w-full text-left"
-                  >
-                    <div className="flex items-center gap-4 p-4 rounded-xl border border-outline-variant bg-surface hover:bg-surface-container transition-colors cursor-pointer">
-                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <FileText className="h-5 w-5 text-primary" />
+                <>
+                  {prescriptions.map((rx) => (
+                    <button
+                      key={rx.id}
+                      type="button"
+                      onClick={() => setViewingPrescription(rx)}
+                      className="w-full text-left"
+                    >
+                      <div className="flex items-center gap-4 p-4 rounded-xl border border-outline-variant bg-surface hover:bg-surface-container transition-colors cursor-pointer">
+                        <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <FileText className="h-5 w-5 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-on-surface truncate">
+                            {rx.diagnosis || "Prescription"}
+                          </p>
+                          <p className="text-xs text-on-surface-variant">
+                            {rx.medicines?.length || 0} medicine(s) · {formatDate(rx.createdAt)}
+                          </p>
+                        </div>
+                        <StatusBadge status={rx.status} />
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-on-surface truncate">
-                          {rx.diagnosis || "Prescription"}
-                        </p>
-                        <p className="text-xs text-on-surface-variant">
-                          {rx.medicines?.length || 0} medicine(s) · {formatDate(rx.createdAt)}
-                        </p>
-                      </div>
-                      <StatusBadge status={rx.status} />
+                    </button>
+                  ))}
+
+                  <div className="flex items-center justify-between rounded-xl border border-outline-variant bg-surface px-4 py-3">
+                    <p className="text-xs text-on-surface-variant">
+                      Page {rxMeta.page} of {Math.max(1, rxMeta.totalPages)} ·{" "}
+                      {rxMeta.total} prescription
+                      {rxMeta.total === 1 ? "" : "s"}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={rxPage <= 1 || rxLoading}
+                        onClick={() => setRxPage((p) => Math.max(1, p - 1))}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={
+                          rxPage >= Math.max(1, rxMeta.totalPages) || rxLoading
+                        }
+                        onClick={() => setRxPage((p) => p + 1)}
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
                     </div>
-                  </button>
-                ))
+                  </div>
+                </>
               )}
             </div>
           )}

@@ -43,21 +43,46 @@ function Skeleton({ className = "" }: { className?: string }) {
 }
 
 
+const specialInstruction = (med: Record<string, unknown>) => {
+  const seen: string[] = [];
+  for (const value of [med.notes, med.instruction]) {
+    const text = String(value ?? "").trim();
+    if (text && !seen.includes(text)) seen.push(text);
+  }
+  return seen.join(" - ");
+};
+
 function MedicineRow({ med, idx }: { med: any; idx: number }) {
   const schedule = () => {
-    if (
-      med.frequencyMorning != null ||
-      med.frequencyNoon != null ||
-      med.frequencyNight != null
-    ) {
-      return `${med.frequencyMorning ?? 0} + ${med.frequencyNoon ?? 0} + ${med.frequencyNight ?? 0}`;
+    const pattern = (values: Array<number | null | undefined>) => {
+      if (!values.some((value) => value != null && value !== 0)) return "";
+      const parts = values.map((value) => String(value ?? 0));
+      while (parts.length > 1 && Number(parts[parts.length - 1]) === 0) {
+        parts.pop();
+      }
+      return parts.join(" + ");
+    };
+
+    if ((med.scheduleVersion ?? 1) >= 2) {
+      return pattern([
+        med.frequencyMorning,
+        med.frequencyEvening,
+        med.frequencyNight,
+        med.frequencyMidnight,
+      ]);
     }
+    const legacy = pattern([
+      med.frequencyMorning,
+      med.frequencyNoon,
+      med.frequencyNight,
+    ]);
+    if (legacy) return legacy;
     if (med.morning != null || med.noon != null || med.night != null) {
-      return `${med.morning ?? 0} + ${med.noon ?? 0} + ${med.night ?? 0}`;
+      return pattern([med.morning, med.noon, med.night]);
     }
     if (med.dosagePattern) return formatDosage(med.dosagePattern);
     if (med.frequency) return formatDosage(med.frequency);
-    return "—";
+    return "";
   };
 
   return (
@@ -72,7 +97,7 @@ function MedicineRow({ med, idx }: { med: any; idx: number }) {
       <td className="py-3 px-4 text-xs text-on-surface">{schedule()}</td>
       <td className="py-3 px-4 text-xs text-on-surface-variant">{med.duration || "—"}</td>
       <td className="py-3 px-4 text-xs text-on-surface-variant">{med.mealTiming?.replace(/_/g, " ") || "—"}</td>
-      <td className="py-3 px-4 text-xs text-on-surface-variant max-w-xs">{med.instruction || "—"}</td>
+      <td className="py-3 px-4 text-xs text-on-surface-variant max-w-xs">{specialInstruction(med) || "-"}</td>
     </tr>
   );
 }
@@ -84,6 +109,7 @@ export default function PrescriptionDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [finalizing, setFinalizing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     if (!params?.id) return;
@@ -132,6 +158,28 @@ export default function PrescriptionDetailPage() {
     }
   };
 
+  const handleDownload = async () => {
+    if (!prescription || downloading) return;
+    setDownloading(true);
+    try {
+      const link = document.createElement("a");
+      link.href = `/api/prescriptions/${encodeURIComponent(prescription.id)}/pdf`;
+      link.download = `prescription-${prescription.id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (e: any) {
+      toast({
+        title: "Download failed",
+        description:
+          e?.message || "Could not download the PDF.",
+        variant: "destructive",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center h-96 gap-4">
@@ -165,8 +213,14 @@ export default function PrescriptionDetailPage() {
                 <Button variant="outline" size="sm" onClick={handlePrint}>
                   <Printer className="h-4 w-4 mr-1" /> Print
                 </Button>
-                <Button variant="outline" size="sm" onClick={handlePrint}>
-                  <Download className="h-4 w-4 mr-1" /> Download PDF
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDownload}
+                  disabled={downloading}
+                >
+                  <Download className="h-4 w-4 mr-1" />
+                  {downloading ? "Downloading..." : "Download PDF"}
                 </Button>
               </>
             )}
@@ -239,7 +293,7 @@ export default function PrescriptionDetailPage() {
                 <table className="w-full">
                   <thead className="bg-surface-container">
                     <tr>
-                      {["#", "Medicine", "Type", "Dose", "Duration", "Timing", "Instructions"].map(
+                      {["#", "Medicine", "Type", "Dosage", "Duration", "Timing", "Special Instructions"].map(
                         (h) => (
                           <th
                             key={h}

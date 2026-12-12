@@ -52,9 +52,11 @@ export interface User {
 export interface DoctorProfile {
   id: string;
   userId: string;
+  name?: string;
   bmdcNumber?: string;
   qualifications?: string;
   specialization?: string;
+  designation?: string;
   yearsOfExperience?: number;
   signatureUrl?: string;
   verificationStatus: VerificationStatus;
@@ -76,6 +78,9 @@ export interface Workspace {
   type: WorkspaceType;
   ownerId: string;
   isActive: boolean;
+  slogan?: string;
+  logo?: string;
+  templateConfig?: Record<string, unknown> | null;
   
   role?: WorkspaceRole;
   createdAt: string;
@@ -99,6 +104,7 @@ export interface Invitation {
   workspaceId: string;
   role: WorkspaceRole;
   status: string;
+  token?: string;
   workspace?: Workspace;
   createdAt: string;
   expiresAt?: string;
@@ -116,6 +122,7 @@ export interface Patient {
   age?: number;
   bloodGroup?: string;
   weight?: number;
+  height?: number;
   address?: string;
   allergies?: string;
   
@@ -154,6 +161,8 @@ export interface Chamber {
   visitingHours?: string;
   logo?: string;
   footerText?: string;
+  templateConfig?: Record<string, unknown> | null;
+  contactNumbers?: Array<{ id?: string; phone: string; label?: string }>;
   workspaceId?: string;
   isActive: boolean;
   schedules?: ChamberSchedule[];
@@ -196,6 +205,7 @@ export enum PrescriptionDesignTemplate {
 }
 
 export interface PrescriptionMedicine {
+  id?: string;
   medicineId?: string;
   brandName: string;
   generic?: string;
@@ -219,6 +229,9 @@ export interface PrescriptionMedicine {
   frequencyMorning?: number;
   frequencyNoon?: number;
   frequencyNight?: number;
+  frequencyEvening?: number;
+  frequencyMidnight?: number;
+  scheduleVersion?: number;
   durationValue?: number;
   durationUnit?: string;
   customScheduleJson?: Record<string, unknown>;
@@ -255,8 +268,24 @@ export interface Prescription {
   examCyanosis?: string;
   examOedema?: string;
   examDehydration?: string;
+  examBowel?: string;
+  examBladder?: string;
+  examSpo2?: string;
+  examSystemic?: string;
   examOthers?: string;
   investigations?: PrescriptionInvestigation[];
+  clinicalObservations?: Array<{
+    id?: string;
+    observedAt?: string;
+    bloodPressure?: string | null;
+    pulse?: number | null;
+    temperature?: number | null;
+    weight?: number | null;
+    height?: string | null;
+    respiratoryRate?: number | null;
+    notes?: string | null;
+  }>;
+  appointmentId?: string | null;
   medicines: PrescriptionMedicine[];
   status: PrescriptionStatus;
   language?: PrescriptionLanguage;

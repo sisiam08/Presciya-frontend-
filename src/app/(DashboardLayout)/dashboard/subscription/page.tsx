@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiClient } from "@/lib/api-client";
-import { API_ROUTES } from "@/lib/constants";
+import { API_ROUTES, PAYMENT_METHODS } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
 import { useNotification } from "@/hooks/useNotification";
 import { useConfirm } from "@/components/ui/confirm";
@@ -35,7 +35,9 @@ export default function SubscriptionPage() {
   const [loading, setLoading] = useState(true);
   const [voucher, setVoucher] = useState("");
   const [voucherResult, setVoucherResult] = useState<any>(null);
+  const [voucherVariantId, setVoucherVariantId] = useState("");
   const [validatingVoucher, setValidatingVoucher] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [subscribing, setSubscribing] = useState<string | null>(null);
 
 
@@ -70,13 +72,34 @@ export default function SubscriptionPage() {
   
   useRefreshOnFocus(loadAll);
 
+  const currentVariantId = subscription?.subscriptionVariant?.id;
+  const activePlans = plans.filter((plan) => plan.isActive !== false);
+  const effectiveVoucherVariantId =
+    voucherVariantId ||
+    currentVariantId ||
+    activePlans[0]?.id ||
+    "";
+
   const validateVoucher = async () => {
     if (!voucher.trim()) return;
+
+    if (!effectiveVoucherVariantId) {
+      setVoucherResult({ error: "Choose a plan before validating a voucher." });
+      return;
+    }
+
     setValidatingVoucher(true);
     setVoucherResult(null);
     try {
-      const res = await apiClient.post<any>(API_ROUTES.SUBSCRIPTION.VALIDATE_VOUCHER, { code: voucher });
-      setVoucherResult(res.data?.data || res.data);
+      const res = await apiClient.post<any>(
+        API_ROUTES.SUBSCRIPTION.VALIDATE_VOUCHER,
+        {
+          voucherCode: voucher.trim(),
+          subscriptionVariantId: effectiveVoucherVariantId,
+        },
+      );
+      const result = res.data?.data || res.data;
+      setVoucherResult({ ...result, variantId: effectiveVoucherVariantId });
       success("Voucher is valid!");
     } catch (e: any) {
       setVoucherResult({ error: e?.response?.data?.message || "Invalid voucher code" });
@@ -85,13 +108,28 @@ export default function SubscriptionPage() {
   };
 
   const handleSubscribe = async (variantId: string) => {
+    if (!paymentMethod) {
+      showError("Select a payment method before subscribing.");
+      return;
+    }
+
+    const voucherApplies =
+      voucherResult &&
+      !voucherResult.error &&
+      voucherResult.variantId === variantId &&
+      voucherResult.voucher?.code;
+
     setSubscribing(variantId);
     try {
       await apiClient.post(API_ROUTES.SUBSCRIPTION.SUBSCRIBE, {
         subscriptionVariantId: variantId,
-        ...(voucherResult?.code && { voucherCode: voucherResult.code }),
+        paymentMethod,
+        ...(voucherApplies
+          ? { voucherCode: voucherResult.voucher.code }
+          : {}),
       });
       success("Subscription updated successfully!");
+      setVoucherResult(null);
       loadAll();
     } catch (e: any) {
       showError(e?.response?.data?.message || "Failed to subscribe.");
@@ -99,7 +137,6 @@ export default function SubscriptionPage() {
     setSubscribing(null);
   };
 
-  const currentVariantId = subscription?.subscriptionVariant?.id;
   const isExpired = subscription?.expiryDate ? new Date(subscription.expiryDate) < new Date() : false;
 
   return (
@@ -227,22 +264,63 @@ export default function SubscriptionPage() {
             <h2 className="text-sm font-semibold text-on-surface mb-3 flex items-center gap-2">
               <Tag className="h-4 w-4 text-primary" /> Apply Voucher Code
             </h2>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <select
+                value={effectiveVoucherVariantId}
+                onChange={(e) => {
+                  setVoucherVariantId(e.target.value);
+                  setVoucherResult(null);
+                }}
+                className="h-10 rounded-lg border border-outline-variant bg-surface px-3 text-sm text-on-surface focus:outline-none sm:max-w-56"
+              >
+                <option value="">Select a plan</option>
+                {activePlans.map((plan: any) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.variantName}
+                  </option>
+                ))}
+              </select>
               <Input
                 placeholder="VOUCHER2024"
                 value={voucher}
                 onChange={(e) => setVoucher(e.target.value.toUpperCase())}
                 className="flex-1"
               />
-              <Button size="sm" onClick={validateVoucher} disabled={validatingVoucher}>
+              <Button
+                size="sm"
+                onClick={validateVoucher}
+                disabled={validatingVoucher || !effectiveVoucherVariantId}
+              >
                 {validatingVoucher ? <Loader2 className="h-4 w-4 animate-spin" /> : "Validate"}
               </Button>
             </div>
             {voucherResult && (
               <p className={`text-xs mt-2 ${voucherResult.error ? "text-red-600" : "text-emerald-600"}`}>
-                {voucherResult.error || `✓ ${voucherResult.discountPercentage ?? 0}% discount applied`}
+                {voucherResult.error ||
+                  `✓ ${voucherResult.voucher?.discountPercentage ?? 0}% discount applied`}
               </p>
             )}
+          </div>
+
+          <div className="rounded-2xl border border-outline-variant bg-surface p-5">
+            <h2 className="text-sm font-semibold text-on-surface mb-3 flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-primary" /> Payment Method
+            </h2>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              className="h-10 w-full rounded-lg border border-outline-variant bg-surface px-3 text-sm text-on-surface focus:outline-none sm:max-w-xs"
+            >
+              {PAYMENT_METHODS.map((method) => (
+                <option key={method.value} value={method.value}>
+                  {method.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-2 text-[11px] text-on-surface-variant">
+              The selected method is recorded with the subscription. No online
+              payment gateway is connected.
+            </p>
           </div>
 
           {}
@@ -297,11 +375,21 @@ export default function SubscriptionPage() {
                             </>
                           )}
                         </div>
-                        {!isComingSoon && voucherResult && !voucherResult.error && (
-                          <p className="text-xs text-emerald-600 font-medium mt-1">
-                            After discount: ৳{(plan.price * (1 - (voucherResult.discountPercentage || 0) / 100)).toFixed(0)}
-                          </p>
-                        )}
+                        {!isComingSoon &&
+                          voucherResult &&
+                          !voucherResult.error &&
+                          voucherResult.variantId === plan.id && (
+                            <p className="text-xs text-emerald-600 font-medium mt-1">
+                              After discount: ৳
+                              {Number(
+                                voucherResult.finalPrice ??
+                                  plan.price *
+                                    (1 -
+                                      (voucherResult.voucher?.discountPercentage || 0) /
+                                        100),
+                              ).toFixed(0)}
+                            </p>
+                          )}
                       </div>
 
                       {}

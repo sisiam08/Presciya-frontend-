@@ -28,7 +28,7 @@ import { API_ROUTES } from "@/lib/constants";
 import { formatDate, formatDateTime, formatDosage } from "@/lib/utils";
 import { Prescription, PrescriptionStatus } from "@/types";
 import { normalizePrescription, normalizePrescriptions } from "@/lib/prescriptions";
-import PrescriptionBuilder from "@/components/prescription/PrescriptionBuilder";
+import PrescriptionEditor from "@/components/prescription/editor/PrescriptionEditor";
 import { useActiveChamber } from "@/hooks/useActiveChamber";
 import PrescriptionPrintModal from "@/components/prescription/PrescriptionPrintModal";
 import { AnimatePresence, motion } from "framer-motion";
@@ -362,10 +362,14 @@ export default function PrescriptionsPage() {
       {}
       <AnimatePresence>
         {isBuilderOpen && (
-          <PrescriptionBuilder
+          <PrescriptionEditor
             prescription={editingPrescription}
-            onClose={() => { setIsBuilderOpen(false); setEditingPrescription(null); refetch(); }}
-            onFinalized={(rx) => setPrintPrescription(rx as unknown as Prescription)}
+            onClose={() => {
+              setIsBuilderOpen(false);
+              setEditingPrescription(null);
+              refetch();
+            }}
+            onSaved={() => refetch()}
           />
         )}
       </AnimatePresence>

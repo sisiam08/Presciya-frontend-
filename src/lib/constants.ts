@@ -66,6 +66,7 @@ export const API_ROUTES = {
     UPDATE: (id: string) => `/patient/${id}`,
     DELETE: (id: string) => `/patient/${id}`,
     TIMELINE: (id: string) => `/patient/${id}/timeline`,
+    PRESCRIPTIONS: (id: string) => `/patient/${id}/prescriptions`,
   },
 
   
@@ -76,7 +77,8 @@ export const API_ROUTES = {
     UPDATE: (id: string) => `/prescription/${id}`,
     DELETE: (id: string) => `/prescription/${id}`,
     FINALIZE: (id: string) => `/prescription/${id}/finalize`,
-    PRINT: (id: string) => `/prescription/${id}/print`,
+      PRINT: (id: string) => `/prescription/${id}/print`,
+      PDF: (id: string) => `/prescription/${id}/pdf`,
     PREVIEW: (id: string) => `/prescription/${id}/preview`,
     AMEND: (id: string) => `/prescription/${id}/amend`,
     VERIFY: (id: string) => `/prescription/${id}/verify`,

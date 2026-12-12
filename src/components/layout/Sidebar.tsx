@@ -44,6 +44,7 @@ import {
   Chamber,
 } from "@/types";
 import { useAuth } from "@/hooks/useAuth";
+import { clearAllPrescriptionCreateRecovery } from "@/lib/prescription-idempotency";
 import { useDismissable } from "@/hooks/useDismissable";
 import { refreshUnreadCount, useUnreadCount } from "@/hooks/useUnreadCount";
 import { useAvailability } from "@/hooks/useAvailability";
@@ -248,6 +249,7 @@ export default function Sidebar() {
       
       
       markSessionPresent();
+      clearAllPrescriptionCreateRecovery();
       setActiveWorkspace(ws);
       localStorage.setItem("activeWorkspaceId", ws.id);
       

@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/editor-types.test.mjs tests/clinical-pagination.test.mjs tests/prescription-idempotency.test.mjs",
+    "test:e2e": "npm run e2e:build && playwright test",
+    "test:e2e:update": "npm run e2e:build && playwright test --update-snapshots",
+    "e2e:build": "cross-env NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_API_URL=http://127.0.0.1:5100/api/v1 next build",
+    "e2e:start": "cross-env NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_API_URL=http://127.0.0.1:5100/api/v1 next start -p 3100"
   },
   "dependencies": {
     "@t3-oss/env-nextjs": "^0.13.11",
@@ -25,12 +30,15 @@
     "zod": "^3.22.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cross-env": "^7.0.3",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "pdf-lib": "^1.17.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

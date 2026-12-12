@@ -2,9 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Printer, Loader2, X, ShieldAlert } from "lucide-react";
+import { Printer, Loader2, X, ShieldAlert, Download } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import { API_ROUTES } from "@/lib/constants";
+import { getErrorMessage } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import A4PreviewFrame from "./A4PreviewFrame";
 
@@ -24,6 +25,8 @@ export default function PrescriptionPrintModal({
   const [html, setHtml] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const isFinalized = status === "FINALIZED";
 
@@ -37,11 +40,9 @@ export default function PrescriptionPrintModal({
           { responseType: "text" },
         );
         if (active) setHtml(res.data);
-      } catch (e: any) {
+      } catch (e) {
         if (active)
-          setError(
-            e?.response?.data?.message || "Failed to load prescription preview.",
-          );
+          setError(getErrorMessage(e) || "Failed to load prescription preview.");
       } finally {
         if (active) setLoading(false);
       }
@@ -57,6 +58,24 @@ export default function PrescriptionPrintModal({
     if (!win) return;
     win.focus();
     win.print();
+  };
+
+  const handleDownload = async () => {
+    if (!isFinalized || downloading) return;
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const link = document.createElement("a");
+      link.href = `/api/prescriptions/${encodeURIComponent(prescriptionId)}/pdf`;
+      link.download = `prescription-${prescriptionId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      setDownloadError(getErrorMessage(err) || "Failed to download PDF.");
+    } finally {
+      setDownloading(false);
+    }
   };
 
   return (
@@ -81,16 +100,34 @@ export default function PrescriptionPrintModal({
           <div className="flex items-center gap-2">
             <Button
               size="sm"
+              variant="outline"
+              onClick={handleDownload}
+              disabled={!html || !isFinalized || downloading}
+              title={
+                isFinalized
+                  ? "Download a generated PDF"
+                  : "Finalize the prescription before downloading"
+              }
+            >
+              {downloading ? (
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-1.5 h-4 w-4" />
+              )}
+              Download PDF
+            </Button>
+            <Button
+              size="sm"
               onClick={handlePrint}
               disabled={!html || !isFinalized}
               title={
                 isFinalized
-                  ? "Print or save as PDF"
+                  ? "Print the canonical prescription"
                   : "Finalize the prescription before printing"
               }
             >
               <Printer className="mr-1.5 h-4 w-4" />
-              Print / Save PDF
+              Print
             </Button>
             <button
               onClick={onClose}
@@ -106,6 +143,11 @@ export default function PrescriptionPrintModal({
             <ShieldAlert className="h-4 w-4 flex-shrink-0" />
             This is a draft. Finalize the prescription to enable printing and
             download.
+          </div>
+        )}
+        {downloadError && (
+          <div className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs font-medium text-rose-700">
+            {downloadError}
           </div>
         )}
 

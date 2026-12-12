@@ -38,6 +38,8 @@ export default function PatientFormDialog({
     phone: patient?.phone || "",
     email: patient?.email || "",
     bloodGroup: patient?.bloodGroup || "",
+    weight: patient?.weight,
+    height: patient?.height,
   });
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   const { success, error: showError } = useNotification();
@@ -87,6 +89,8 @@ export default function PatientFormDialog({
           ? normalizeBangladeshPhone(formData.phone)
           : undefined,
         bloodGroup: formData.bloodGroup || undefined,
+        weight: formData.weight ?? undefined,
+        height: formData.height ?? undefined,
       };
 
       const res: any = await savePatient(url, payload);
@@ -186,6 +190,41 @@ export default function PatientFormDialog({
                 <option value="MALE">Male</option>
                 <option value="FEMALE">Female</option>
               </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="block text-xs font-semibold text-on-surface-variant mb-1.5">
+                Height (cm)
+              </Label>
+              <Input
+                type="number"
+                placeholder="170"
+                value={formData.height ?? ""}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    height: e.target.value ? Number(e.target.value) : undefined,
+                  })
+                }
+              />
+            </div>
+            <div>
+              <Label className="block text-xs font-semibold text-on-surface-variant mb-1.5">
+                Weight (kg)
+              </Label>
+              <Input
+                type="number"
+                placeholder="65"
+                value={formData.weight ?? ""}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    weight: e.target.value ? Number(e.target.value) : undefined,
+                  })
+                }
+              />
             </div>
           </div>
 
