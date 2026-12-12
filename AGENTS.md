@@ -145,9 +145,9 @@ rebuild if that happens; do not "fix" generated files.
   `tests/clinical-pagination.test.mjs` and `tests/prescription-idempotency.test.mjs`
   (24 tests, including medicine schedule/legacy, idempotency-key reuse and 6-day refresh recovery).
 - Playwright: `npm.cmd run test:e2e` builds `.next-e2e`, provisions isolated fixtures in
-  the disposable PostgreSQL database, starts ports 5100/3100, and runs 22 lifecycle,
-  mobile, PDF, password visibility, upload, creation idempotency/refresh recovery, responsive, console/network and visual
-  regression tests. Set `UPLOAD_STORAGE=local` for isolated upload tests. Update
+  the disposable PostgreSQL database, starts ports 5100/3100, and runs 25 lifecycle,
+  mobile, PDF, password visibility, upload, real-time medicine-dialog sync, creation idempotency/refresh recovery,
+  responsive, console/network and visual regression tests. Set `UPLOAD_STORAGE=local` for isolated upload tests. Update
   snapshots deliberately with `npm run test:e2e:update`; never point E2E at production.
 - Minimum verification for any UI change:
   - `npm run test` (or `npm.cmd test` on PowerShell) when mapping/logic changes.

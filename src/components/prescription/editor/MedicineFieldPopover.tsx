@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -31,10 +31,29 @@ export default function MedicineFieldPopover({
 }: MedicineFieldPopoverProps) {
   const isMobile = useIsMobile();
   const [form, setForm] = useState<EditorMedicine>(medicine);
+  // Latest committed form and the value captured when the dialog opened.
+  // Edits write through to the parent Rx editor immediately, so the main
+  // prescription updates in real time; Cancel restores the original value.
+  const formRef = useRef<EditorMedicine>(form);
+  const originalRef = useRef<EditorMedicine>(medicine);
   if (typeof document === "undefined") return null;
 
-  const update = (patch: Partial<EditorMedicine>) =>
-    setForm((previous) => ({ ...previous, ...patch }));
+  const update = (patch: Partial<EditorMedicine>) => {
+    const next = { ...formRef.current, ...patch };
+    formRef.current = next;
+    setForm(next);
+    onChange(next);
+  };
+
+  const cancel = () => {
+    onChange(originalRef.current);
+    onClose();
+  };
+
+  const apply = () => {
+    onChange(formRef.current);
+    onClose();
+  };
 
   const usage = form.usageType;
   const isLegacySchedule = form.scheduleVersion < 2;
@@ -101,7 +120,7 @@ export default function MedicineFieldPopover({
         </div>
         <button
           type="button"
-          onClick={onClose}
+          onClick={cancel}
           aria-label="Close medicine details"
           className="rounded p-1 text-slate-500 hover:bg-slate-100"
         >
@@ -424,17 +443,14 @@ export default function MedicineFieldPopover({
       <div className="mt-3 flex justify-end gap-2 border-t border-slate-200 bg-white pt-3">
         <button
           type="button"
-          onClick={onClose}
+          onClick={cancel}
           className="h-8 rounded border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50"
         >
           Cancel
         </button>
         <button
           type="button"
-          onClick={() => {
-            onChange(form);
-            onClose();
-          }}
+          onClick={apply}
           className="h-8 rounded bg-[var(--rx-accent)] px-3 text-xs font-semibold text-white hover:opacity-90"
         >
           Apply changes

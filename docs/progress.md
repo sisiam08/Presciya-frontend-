@@ -7,7 +7,7 @@ Commands used and results:
 
 ```powershell
 npm.cmd test        # PASS: 24 medicine/schedule mapping, clinical pagination, idempotency-key and recovery tests
-npm.cmd run test:e2e # PASS: 22 Playwright lifecycle/mobile/PDF/upload/medicine-form/idempotency-refresh/visual tests
+npm.cmd run test:e2e # PASS: 25 Playwright lifecycle/mobile/PDF/upload/medicine-form/medicine-sync/idempotency-refresh/visual tests
 npm.cmd run lint    # PASS: 0 errors, 369 warnings (existing baseline)
 npm.cmd run build   # PASS after clearing .next (Next.js 16.2.6)
 ```
@@ -21,6 +21,12 @@ type errors.
 Node tests in `tests/` cover prescription mapping and clinical chunk/page pagination. A
 Playwright suite in `e2e/` covers the full lifecycle, mobile, responsive, template
 visuals and PDFs.
+
+Medicine detail edits now write through to the parent Rx editor on every change (live),
+so adding/editing/removing a medicine is reflected immediately; the dialog captures the
+original value on open so Cancel reverts live edits. Regression coverage lives in
+`e2e/medicine-sync.spec.ts` (live update, multiple-medicine independence, removal,
+reopen, autosave/reload).
 
 ---
 
@@ -223,7 +229,7 @@ Status legend: **COMPLETED**, **PARTIALLY COMPLETED**, **NOT IMPLEMENTED**,
 | Check | Command | Result |
 |---|---|---|
 | Unit tests | `npm.cmd test` | **PASS** - 24 mapping, pagination, idempotency-key and recovery tests |
-| Playwright | `npm.cmd run test:e2e` | **PASS** - 22 tests: lifecycle, chamber/mobile/Bangla PDF, unpaid restriction, password visibility, signature upload, medicine form/empty Rx, creation idempotency/refresh recovery, responsive/console, canonical templates and visual snapshots |
+| Playwright | `npm.cmd run test:e2e` | **PASS** - 25 tests: lifecycle, chamber/mobile/Bangla PDF, unpaid restriction, password visibility, signature upload, medicine form/empty Rx, real-time medicine dialog sync/removal/autosave, creation idempotency/refresh recovery, responsive/console, canonical templates and visual snapshots |
 | Lint | `npm.cmd run lint` | **PASS** - 0 errors, 369 warnings |
 | Build | `npm.cmd run build` | **PASS** - compiled, type-checked, 41 routes generated, Proxy (middleware) compiled |
 
